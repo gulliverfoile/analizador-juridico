@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analizador de Lógica Judicial - Experimental</title>
+    <style>
+        /* ========== ESTILOS GENERALES (Mobile First) ========== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+        body {
+            background: #f5f5f5;
+            color: #333;
+            padding: 1rem;
+            line-height: 1.5;
+            max-width: 100vw;
+            overflow-x: hidden;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        header {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        h1 {
+            font-size: 1.6rem;
+            color: #1a1a1a;
+            margin-bottom: 0.5rem;
+        }
+        .disclaimer {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            font-size: 0.85rem;
+            color: #856404;
+            margin-top: 0.5rem;
+        }
+        .card {
+            background: white;
+            padding: 1.2rem;
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        h2 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #1a1a1a;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 0.5rem;
+        }
+        textarea {
+            width: 100%;
+            height: 200px;
+            border: 1px solid #ddd;
+            border-radius: 0.5rem;
+            padding: 0.75rem;
+            font-size: 0.9rem;
+            resize: vertical;
+            margin-bottom: 1rem;
+            font-family: 'Courier New', monospace;
+        }
+        .btn-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 0.7rem 1.2rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-analyze {
+            background: #1e40af;
+            color: white;
+        }
+        .btn-analyze:hover { background: #1e3a8a; }
+        .btn-clear {
+            background: #6b7280;
+            color: white;
+        }
+        .btn-clear:hover { background: #4b5563; }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        .summary-item {
+            background: #f0f4ff;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            text-align: center;
+            border-left: 4px solid #1e40af;
+        }
+        .summary-item.warning { border-left-color: #eab308; }
+        .summary-item.danger { border-left-color: #dc2626; }
+        .summary-item .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: block;
+        }
+        .summary-item .label {
+            font-size: 0.8rem;
+            color: #666;
+        }
+
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.25rem;
+            margin-bottom: 1rem;
+            border-bottom: 1px solid #ddd;
+        }
+        .tab {
+            padding: 0.5rem 1rem;
+            background: transparent;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            color: #666;
+            border-bottom: 2px solid transparent;
+        }
+        .tab.active {
+            color: #1e40af;
+            border-bottom-color: #1e40af;
+        }
+        .tab .badge {
+            background: #dc2626;
+            color: white;
+            border-radius: 50%;
+            padding: 0.1rem 0.4rem;
+            font-size: 0.7rem;
+            margin-left: 0.25rem;
+        }
+
+        .issue-item {
+            background: #fff;
+            border: 1px solid #eee;
+            border-left: 4px solid #eab308;
+            padding: 0.75rem;
+            margin-bottom: 0.5rem;
+            border-radius: 0.4rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+        .issue-item.critical { border-left-color: #dc2626; }
+        .issue-item:hover { background: #f8fafc; }
+
+        .explanation-panel {
+            background: #f8fafc;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-top: 1rem;
+            border: 1px solid #e2e8f0;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 480px) {
+            body { padding: 0.5rem; }
+            h1 { font-size: 1.3rem; }
+            .summary-grid { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>🧪 Analizador Experimental de Lógica Judicial</h1>
+        <p style="font-size:0.9rem; color:#555;">Herramienta offline para examinar la estructura lógica de autos judiciales</p>
+        <div class="disclaimer">
+            ⚠️ <strong>Aviso importante:</strong> Esto es una <em>idea experimental</em>, un prototipo para testear la coherencia lógica de textos judiciales. <strong>No soy juez, no sé de derecho</strong>. Esto no es un dictamen jurídico, no reemplaza a un abogado. Solo analiza patrones estructurales, no la veracidad de los hechos. Puede fallar. Úselo con escepticismo.
+        </div>
+    </header>
+
+    <!-- Entrada de texto -->
+    <div class="card">
+        <h2>📄 Texto del auto judicial</h2>
+        <textarea id="textoInput" placeholder="Pega aquí el texto del auto judicial (Fundamentos de Derecho, Parte Dispositiva, etc.)..."></textarea>
+        <div class="btn-group">
+            <button class="btn btn-analyze" id="analizarBtn">🔍 Analizar lógica</button>
+            <button class="btn btn-clear" id="limpiarBtn">🗑️ Limpiar</button>
+        </div>
+    </div>
+
+    <!-- Resultados -->
+    <div class="card" id="resultadosCard">
+        <h2>📊 Resultados del análisis</h2>
+        <div class="summary-grid" id="resumenEjecutivo">
+            <div class="summary-item"><span class="value">-</span><span class="label">Tipo de texto</span></div>
+            <div class="summary-item"><span class="value">0</span><span class="label">Problemas detectados</span></div>
+            <div class="summary-item"><span class="value">-</span><span class="label">Hechos / Opiniones</span></div>
+            <div class="summary-item"><span class="value">0%</span><span class="label">Riesgo lógico</span></div>
+        </div>
+
+        <!-- Pestañas de categorías -->
+        <div class="tabs" id="tabsContainer">
+            <button class="tab active" data-tab="todas">Todas</button>
+            <button class="tab" data-tab="estructura">Estructura</button>
+            <button class="tab" data-tab="lenguaje">Lenguaje impropio</button>
+            <button class="tab" data-tab="falacias">Falacias jurídicas</button>
+            <button class="tab" data-tab="sesgos">Sesgos</button>
+        </div>
+
+        <div id="listaProblemas">
+            <p style="color:#888;">Ejecuta el análisis para ver los problemas detectados.</p>
+        </div>
+
+        <div class="explanation-panel" id="panelExplicacion">
+            <p>👆 Selecciona un problema para ver su explicación.</p>
+        </div>
+    </div>
+
+    <footer>
+        <p>Herramienta experimental · Licencia AGPL 3.0 · Sin afiliación política · Solo lógica y datos</p>
+        <p>⚖️ La justicia es hija de la lógica. Si un auto no pasa un detector de coherencia, quizás deba revisarse.</p>
+    </footer>
+</div>
+
+<script>
+    // ================================================================
+    // PERFIL JUDICIAL INCRUSTADO (Adaptador de configuración)
+    // ================================================================
+    const PERFIL_JUDICIAL = {
+        meta: {
+            version: "1.0.0",
+            descripcion: "Perfil de análisis lógico para autos judiciales españoles"
+        },
+        estructura_formal: {
+            partes_requeridas: [
+                { nombre: "Encabezamiento", patron: /(?:JUZGADO|AUDIENCIA|TRIBUNAL).*?(?:PROCEDIMIENTO|DILIGENCIAS PREVIAS)/i, requerido: true, peso_falta: 30 },
+                { nombre: "Antecedentes de Hecho", patron: /ANTECEDENTES DE HECHO/i, requerido: true, peso_falta: 20 },
+                { nombre: "Fundamentos de Derecho", patron: /FUNDAMENTOS DE DERECHO/i, requerido: true, peso_falta: 40 },
+                { nombre: "Parte Dispositiva", patron: /(?:PARTE DISPOSITIVA|DISPONGO|ACUERDO)/i, requerido: true, peso_falta: 30 }
+            ]
+        },
+        lenguaje_impropio: {
+            metaforas_no_juridicas: [
+                { patron: /capo|lugarteniente|estructura piramidal|jerarquía mafiosa|cúpula criminal/i, severidad: "alta", explicacion: "Lenguaje de crimen organizado, no jurídico. Sugiere prejuicio." },
+                { patron: /Operación\s+\w+/i, severidad: "alta", explicacion: "Framing militarista o policial que compromete la imparcialidad." },
+                { patron: /entramado|trama|red clientelar/i, severidad: "media", explicacion: "Metáforas vagas, no describen conducta típica concreta." }
+            ],
+            lenguaje_policial_copiado: [
+                { patron: /vigilancias y seguimientos|dispositivo de control|fuentes de inteligencia/i, severidad: "media", explicacion: "Lenguaje operativo policial. Posible copia literal del atestado." },
+                { patron: /se deduce de las conversaciones intervenidas|del análisis de la documentación incautada/i, severidad: "media", explicacion: "El juez debe valorar la prueba, no transcribir conclusiones policiales." }
+            ],
+            terminos_no_tecnicos: [
+                { patron: /claramente|evidentemente|sin duda alguna|de forma palmaria/i, severidad: "baja", explicacion: "Muletillas persuasivas, no aportan valor probatorio." }
+            ]
+        },
+        falacias_juridicas: {
+            peticion_de_principio: {
+                patron: /evidencia la existencia de una (estructura|organización|trama).*?(liderada|dirigida|controlada)/i,
+                severidad: "crítica",
+                explicacion: "El auto asume como probada la existencia de la organización que pretende imputar."
+            },
+            narrativa_invertida: {
+                patron: /Este auto permite afirmar|Este juzgador considera probado|La investigación ha revelado/i,
+                severidad: "alta",
+                explicacion: "En instrucción no se 'afirma', se 'infiere' o 'aprecia indiciariamente'."
+            },
+            indicio_como_prueba: {
+                patron: /(?:queda acreditado|ha quedado probado|se ha demostrado que).*?(?:indicio|indicios)/i,
+                severidad: "alta",
+                explicacion: "Confunde indicio (prueba indirecta) con prueba plena."
+            },
+            hombre_de_paja_judicial: {
+                patron: /la defensa alega.*?pero.*?(?:carece de|no se sostiene|es irrelevante)/i,
+                severidad: "media",
+                explicacion: "Desacredita a la defensa sin análisis jurídico profundo."
+            }
+        },
+        reglas_puntuacion: {
+            base_credibilidad: 70,
+            penalizaciones: [
+                { motivo: "Uso de lenguaje mafioso o militar", penalizacion: -25 },
+                { motivo: "Falacia de petición de principio", penalizacion: -40 },
+                { motivo: "Alta dependencia textual del informe policial", penalizacion: -30 },
+                { motivo: "Falta de una parte estructural requerida", penalizacion: -50 }
+            ],
+            bonificaciones: [
+                { motivo: "Citas jurisprudenciales", bonificacion: 15 },
+                { motivo: "Referencias a la doctrina científica", bonificacion: 10 },
+                { motivo: "Mención y análisis de los argumentos de la defensa", bonificacion: 20 },
+                { motivo: "Estructura formal completa y correcta", bonificacion: 10 }
+            ]
+        }
+    };
+
+    // ================================================================
+    // NÚCLEO DE ANÁLISIS (Dominio) - Módulo Revelador
+    // ================================================================
+    const NucleoAnalisis = (function() {
+        // ------------- Funciones privadas -------------
+        function detectarEstructura(texto, perfil) {
+            const faltantes = [];
+            perfil.estructura_formal.partes_requeridas.forEach(parte => {
+                if (!parte.patron.test(texto)) {
+                    faltantes.push(parte);
+                }
+            });
+            return faltantes;
+        }
+
+        function detectarLenguajeImpropio(texto, perfil) {
+            const issues = [];
+            const secciones = perfil.lenguaje_impropio;
+            for (const [categoria, reglas] of Object.entries(secciones)) {
+                reglas.forEach(regla => {
+                    if (regla.patron.test(texto)) {
+                        issues.push({
+                            tipo: 'lenguaje',
+                            categoria: categoria,
+                            severidad: regla.severidad,
+                            descripcion: regla.explicacion,
+                            patron: regla.patron.toString()
+                        });
+                    }
+                });
+            }
+            return issues;
+        }
+
+        function detectarFalaciasJuridicas(texto, perfil) {
+            const issues = [];
+            const falacias = perfil.falacias_juridicas;
+            for (const [nombre, regla] of Object.entries(falacias)) {
+                if (regla.patron.test(texto)) {
+                    issues.push({
+                        tipo: 'falacia',
+                        nombre: nombre.replace(/_/g, ' '),
+                        severidad: regla.severidad,
+                        descripcion: regla.explicacion
+                    });
+                }
+            }
+            return issues;
+        }
+
+        function calcularRatioHechosOpiniones(texto) {
+            const hechos = (texto.match(/según\s+(?:datos|estadísticas|informes?)\s+(?:del|de\s+la|de\s+el)|estudio\s+(?:publicado|revisado)|datos\s+(?:oficiales|verificados)|cita\s+textual|fuente:/gi) || []).length;
+            const opiniones = (texto.match(/creo|pienso|opino|considero|me\s+parece|en\s+mi\s+opinión|debería|recomiendo|sugiero/gi) || []).length;
+            return { hechos, opiniones };
+        }
+
+        function calcularPuntuaciones(issuesEstructura, issuesLenguaje, issuesFalacias, ratio, perfil) {
+            let credibilidad = perfil.reglas_puntuacion.base_credibilidad;
+            let riesgo = 0;
+
+            // Penalizaciones por estructura faltante
+            issuesEstructura.forEach(issue => {
+                credibilidad += (issue.peso_falta ? -issue.peso_falta : -10);
+                riesgo += 10;
+            });
+
+            // Penalizaciones por lenguaje impropio
+            issuesLenguaje.forEach(issue => {
+                if (issue.severidad === 'alta') { credibilidad -= 25; riesgo += 20; }
+                else if (issue.severidad === 'media') { credibilidad -= 15; riesgo += 10; }
+                else { credibilidad -= 5; riesgo += 3; }
+            });
+
+            // Penalizaciones por falacias jurídicas
+            issuesFalacias.forEach(issue => {
+                if (issue.severidad === 'crítica') { credibilidad -= 40; riesgo += 30; }
+                else if (issue.severidad === 'alta') { credibilidad -= 25; riesgo += 20; }
+                else if (issue.severidad === 'media') { credibilidad -= 10; riesgo += 5; }
+            });
+
+            // Ratio hechos/opiniones
+            if (ratio.hechos === 0 && ratio.opiniones > 0) {
+                credibilidad -= 20;
+                riesgo += 15;
+            } else if (ratio.opiniones > ratio.hechos) {
+                credibilidad -= 10;
+                riesgo += 5;
+            }
+
+            // Bonificaciones por buena estructura
+            if (issuesEstructura.length === 0) credibilidad += 10;
+
+            // Normalizar
+            credibilidad = Math.max(0, Math.min(100, credibilidad));
+            riesgo = Math.max(0, Math.min(100, riesgo));
+
+            return { credibilidad, riesgo };
+        }
+
+        // ------------- API pública -------------
+        return {
+            analizar: function(texto, perfil) {
+                const estructuraFaltante = detectarEstructura(texto, perfil);
+                const lenguajeImpropio = detectarLenguajeImpropio(texto, perfil);
+                const falaciasJuridicas = detectarFalaciasJuridicas(texto, perfil);
+                const ratio = calcularRatioHechosOpiniones(texto);
+                const puntuaciones = calcularPuntuaciones(
+                    estructuraFaltante,
+                    lenguajeImpropio,
+                    falaciasJuridicas,
+                    ratio,
+                    perfil
+                );
+
+                return {
+                    tipoTexto: ratio.hechos > ratio.opiniones ? 'Informativo' : 'Opinativo/Persuasivo',
+                    totalProblemas: estructuraFaltante.length + lenguajeImpropio.length + falaciasJuridicas.length,
+                    ratio,
+                    puntuaciones,
+                    estructuraFaltante,
+                    lenguajeImpropio,
+                    falaciasJuridicas
+                };
+            }
+        };
+    })();
+
+    // ================================================================
+    // INTERFAZ DE USUARIO (Adaptador de entrada/salida)
+    // ================================================================
+    const InterfazUsuario = (function() {
+        // Elementos del DOM
+        const textoInput = document.getElementById('textoInput');
+        const analizarBtn = document.getElementById('analizarBtn');
+        const limpiarBtn = document.getElementById('limpiarBtn');
+        const resumenEjecutivo = document.getElementById('resumenEjecutivo');
+        const listaProblemas = document.getElementById('listaProblemas');
+        const panelExplicacion = document.getElementById('panelExplicacion');
+        const tabsContainer = document.getElementById('tabsContainer');
+
+        let ultimoResultado = null;
+
+        // Mostrar resumen ejecutivo
+        function mostrarResumen(resultado) {
+            const riesgoClass = resultado.puntuaciones.riesgo > 60 ? 'danger' : (resultado.puntuaciones.riesgo > 30 ? 'warning' : '');
+            resumenEjecutivo.innerHTML = `
+                <div class="summary-item"><span class="value">${resultado.tipoTexto}</span><span class="label">Tipo de texto</span></div>
+                <div class="summary-item ${resultado.totalProblemas > 5 ? 'danger' : ''}"><span class="value">${resultado.totalProblemas}</span><span class="label">Problemas detectados</span></div>
+                <div class="summary-item"><span class="value">${resultado.ratio.hechos}:${resultado.ratio.opiniones}</span><span class="label">Hechos / Opiniones</span></div>
+                <div class="summary-item ${riesgoClass}"><span class="value">${resultado.puntuaciones.riesgo}%</span><span class="label">Riesgo lógico</span></div>
+            `;
+        }
+
+        // Mostrar lista de problemas por categoría
+        function mostrarProblemas(resultado, categoria = 'todas') {
+            let html = '';
+            const todos = [];
+
+            if (categoria === 'todas' || categoria === 'estructura') {
+                resultado.estructuraFaltante.forEach(item => {
+                    html += `<div class="issue-item critical" data-explicacion="Falta la parte estructural: <strong>${item.nombre}</strong>. ${item.requerido ? 'Es obligatoria en un auto judicial.' : ''}"><strong>⚠️ Falta:</strong> ${item.nombre}</div>`;
+                });
+            }
+            if (categoria === 'todas' || categoria === 'lenguaje') {
+                resultado.lenguajeImpropio.forEach(item => {
+                    html += `<div class="issue-item ${item.severidad === 'alta' ? 'critical' : ''}" data-explicacion="${item.descripcion}"><strong>🗣️ Lenguaje impropio:</strong> ${item.categoria} (${item.severidad})</div>`;
+                });
+            }
+            if (categoria === 'todas' || categoria === 'falacias') {
+                resultado.falaciasJuridicas.forEach(item => {
+                    html += `<div class="issue-item ${item.severidad === 'crítica' ? 'critical' : ''}" data-explicacion="${item.descripcion}"><strong>🧠 Falacia jurídica:</strong> ${item.nombre} (${item.severidad})</div>`;
+                });
+            }
+
+            if (html === '') html = '<p style="color:#888;">No se detectaron problemas en esta categoría.</p>';
+            listaProblemas.innerHTML = html;
+
+            // Eventos para explicaciones
+            document.querySelectorAll('.issue-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const explicacion = this.getAttribute('data-explicacion');
+                    panelExplicacion.innerHTML = `<p>📖 <strong>Explicación:</strong> ${explicacion}</p>`;
+                });
+            });
+        }
+
+        // Manejar cambio de pestañas
+        function cambiarTab(categoria) {
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelector(`.tab[data-tab="${categoria}"]`).classList.add('active');
+            if (ultimoResultado) mostrarProblemas(ultimoResultado, categoria);
+        }
+
+        // Conectar eventos
+        function conectarEventos() {
+            analizarBtn.addEventListener('click', () => {
+                const texto = textoInput.value.trim();
+                if (texto.length < 50) {
+                    alert('Por favor, introduce un texto más largo (mínimo 50 caracteres).');
+                    return;
+                }
+                ultimoResultado = NucleoAnalisis.analizar(texto, PERFIL_JUDICIAL);
+                mostrarResumen(ultimoResultado);
+                mostrarProblemas(ultimoResultado, 'todas');
+                panelExplicacion.innerHTML = '<p>👆 Selecciona un problema para ver su explicación.</p>';
+            });
+
+            limpiarBtn.addEventListener('click', () => {
+                textoInput.value = '';
+                resumenEjecutivo.innerHTML = `
+                    <div class="summary-item"><span class="value">-</span><span class="label">Tipo de texto</span></div>
+                    <div class="summary-item"><span class="value">0</span><span class="label">Problemas detectados</span></div>
+                    <div class="summary-item"><span class="value">-</span><span class="label">Hechos / Opiniones</span></div>
+                    <div class="summary-item"><span class="value">0%</span><span class="label">Riesgo lógico</span></div>
+                `;
+                listaProblemas.innerHTML = '<p style="color:#888;">Ejecuta el análisis para ver los problemas detectados.</p>';
+                panelExplicacion.innerHTML = '<p>👆 Selecciona un problema para ver su explicación.</p>';
+                ultimoResultado = null;
+            });
+
+            tabsContainer.addEventListener('click', (e) => {
+                if (e.target.classList.contains('tab')) {
+                    cambiarTab(e.target.getAttribute('data-tab'));
+                }
+            });
+        }
+
+        return { conectarEventos };
+    })();
+
+    // ================================================================
+    // INICIALIZACIÓN
+    // ================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+        InterfazUsuario.conectarEventos();
+    });
+</script>
+</body>
+</html>
